@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>나만의 맞춤형 학습 플래너</title>
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="시험 일정과 과목 범위, 제외할 날짜를 설정하면 하루 공부량을 지능적으로 스케줄링해주는 나만의 맞춤형 학습 플래너입니다.">
+  <link rel="stylesheet" href="style.css">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+  <div class="container">
+    <!-- Navigation Bar -->
+    <header class="nav-bar glass-card" id="main-nav" style="display: none;">
+      <div class="logo">
+        <i data-lucide="sparkles"></i>
+        <span>StudyFlow</span>
+      </div>
+      <div class="user-profile-widget">
+        <div class="user-avatar" id="nav-avatar">U</div>
+        <div class="user-details">
+          <span class="username-lbl" id="nav-username">홍길동</span>
+          <span class="focus-hours-lbl" id="nav-focus-hours">하루 4시간 집중 가능</span>
+        </div>
+        <button class="btn-icon" id="btn-open-profile" title="프로필 수정">
+          <i data-lucide="settings"></i>
+        </button>
+        <button class="btn-icon" id="btn-logout" title="로그아웃" style="color: var(--color-danger)">
+          <i data-lucide="log-out"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- 1. AUTH VIEW (Login / Sign Up) -->
+    <section id="auth-view" class="view active">
+      <div class="auth-container glass-card">
+        <div class="logo" style="justify-content: center; margin-bottom: 2rem; font-size: 2rem;">
+          <i data-lucide="sparkles"></i>
+          <span>StudyFlow</span>
+        </div>
+        
+        <h2 id="auth-title" style="text-align: center; margin-bottom: 1.5rem;">로그인</h2>
+        
+        <form id="auth-form">
+          <div class="form-group">
+            <label for="auth-username">아이디 (ID)</label>
+            <input type="text" id="auth-username" class="form-input" placeholder="아이디를 입력하세요" required autocomplete="username">
+          </div>
+          
+          <div class="form-group">
+            <label for="auth-password">비밀번호</label>
+            <input type="password" id="auth-password" class="form-input" placeholder="비밀번호를 입력하세요" required autocomplete="current-password">
+          </div>
+
+          <div class="form-group" id="form-group-name" style="display: none;">
+            <label for="auth-name">사용자 이름</label>
+            <input type="text" id="auth-name" class="form-input" placeholder="이름을 입력하세요">
+          </div>
+
+          <div class="form-group" id="form-group-focus" style="display: none;">
+            <label for="auth-focus-hours">하루 평균 집중 가능 시간 (시간)</label>
+            <input type="number" id="auth-focus-hours" class="form-input" placeholder="예: 4" min="1" max="24" value="4">
+          </div>
+
+          <button type="submit" class="btn btn-primary" id="btn-auth-submit" style="width: 100%; margin-top: 1rem;">로그인</button>
+        </form>
+
+        <div class="form-footer">
+          <p id="auth-toggle-text">아직 계정이 없으신가요? <a href="#" id="auth-toggle-btn">회원가입</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. PROFILE CONFIG VIEW (Initial / Edit Profile Setup) -->
+    <section id="profile-view" class="view">
+      <div class="profile-container glass-card">
+        <h2 class="section-title"><i data-lucide="user"></i> 개인 프로필 설정</h2>
+        <form id="profile-form">
+          <div class="form-group">
+            <label for="profile-name">사용자 이름</label>
+            <input type="text" id="profile-name" class="form-input" required>
+          </div>
+          
+          <div class="form-group">
+            <label for="profile-focus-hours">하루 평균 집중 가능 시간 (시간)</label>
+            <input type="number" id="profile-focus-hours" class="form-input" min="1" max="24" required>
+          </div>
+
+          <div class="form-group">
+            <label for="profile-reminder-time">매일 공부 알림 시간 설정</label>
+            <input type="time" id="profile-reminder-time" class="form-input" value="19:00">
+            <small style="color: var(--text-secondary); display: block; margin-top: 5px;">설정된 시간이 되면 오늘의 학습 독려 알림이 발송됩니다.</small>
+          </div>
+
+          <div style="display: flex; gap: 0.75rem; margin-top: 1.5rem;">
+            <button type="submit" class="btn btn-primary" style="flex-grow: 1;">저장하기</button>
+            <button type="button" class="btn btn-secondary" id="btn-profile-cancel" style="display: none;">취소</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 3. DASHBOARD VIEW -->
+    <section id="dashboard-view" class="view">
+      <!-- 3-1. Exam Active Info Card -->
+      <div class="glass-card exam-summary-card" id="active-exam-container" style="display: none;">
+        <div class="exam-summary-info">
+          <span class="exam-subject-title" id="summary-subject">과목명</span>
+          <span class="exam-info-details" id="summary-details">목표 날짜: 2026-07-21 | 총 범위: 150페이지</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 1rem;">
+          <span class="exam-dday-badge" id="summary-dday">D-30</span>
+          <button class="btn btn-secondary" id="btn-edit-exam" title="시험 계획 수정">
+            <i data-lucide="edit-3"></i> 수정
+          </button>
+        </div>
+      </div>
+
+      <!-- Action Area: If no exam, prompt to create. If exists, show action tools -->
+      <div class="dashboard-actions-header">
+        <h2 id="dashboard-subtitle">나의 시험 공부 일정표</h2>
+        <div style="display: flex; gap: 0.75rem;">
+          <button class="btn btn-primary" id="btn-create-exam">
+            <i data-lucide="plus"></i> 새 시험 계획 짜기
+          </button>
+          <button class="btn btn-secondary" id="btn-reschedule" style="display: none;" title="어제 못한 공부량을 자동으로 남은 기간에 재분배합니다.">
+            <i data-lucide="refresh-cw"></i> 계획 재조정 (Reschedule)
+          </button>
+          <button class="btn btn-secondary" id="btn-test-noti" title="브라우저 알림 설정 테스트">
+            <i data-lucide="bell"></i> 알림 테스트
+          </button>
+        </div>
+      </div>
+
+      <!-- 3-2. Dashboard Content Grid -->
+      <div class="dashboard-grid" id="dashboard-content-grid" style="display: none;">
+        
+        <!-- Left: Monthly Calendar and Timeline -->
+        <div class="dashboard-left">
+          <div id="calendar-container">
+            <!-- Dynamically rendered monthly calendar -->
+          </div>
+          
+          <div id="timeline-container" class="glass-card">
+            <!-- Dynamically rendered upcoming days timeline -->
+          </div>
+        </div>
+
+        <!-- Right: Progress Chart and Today's To-Do Checklist -->
+        <div class="dashboard-right">
+          <div class="dashboard-right-widget">
+            
+            <!-- Circular Progress Chart -->
+            <div class="glass-card progress-widget">
+              <h3 class="section-title"><i data-lucide="pie-chart"></i> 학습 달성률</h3>
+              <div class="circular-chart-container">
+                <svg viewBox="0 0 36 36" class="circular-chart">
+                  <defs>
+                    <linearGradient id="progressGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="var(--accent-purple)" />
+                      <stop offset="100%" stop-color="var(--accent-cyan)" />
+                    </linearGradient>
+                  </defs>
+                  <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                  <path class="circle-progress" id="chart-stroke" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                </svg>
+                <div class="chart-center-text">
+                  <span class="progress-pct" id="chart-pct">0%</span>
+                  <span class="progress-label">완료됨</span>
+                </div>
+              </div>
+              
+              <div class="study-stats-info">
+                <div class="stat-item">
+                  <span class="stat-val" id="stat-completed">0 / 0</span>
+                  <span class="stat-lbl">총 완료량</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-val" id="stat-dday">D-0</span>
+                  <span class="stat-lbl">남은 일수</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Today's checklist -->
+            <div class="glass-card today-todo-widget">
+              <h3 class="section-title"><i data-lucide="check-square"></i> 오늘의 할 일</h3>
+              <div class="todo-list-container" id="todo-list-container">
+                <!-- Dynamically populated today's tasks -->
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Placeholder if no exam is scheduled -->
+      <div class="glass-card" id="empty-dashboard-placeholder" style="text-align: center; padding: 4rem 2rem;">
+        <i data-lucide="calendar-days" style="width: 60px; height: 60px; color: var(--text-muted); margin-bottom: 1.5rem;"></i>
+        <h2>등록된 시험 계획이 없습니다</h2>
+        <p style="margin: 0.5rem 0 1.5rem 0;">목표 날짜, 시험 범위, 공부 주기와 제외할 일정을 설정하여 나만의 학습 플래너를 시작해보세요!</p>
+        <button class="btn btn-primary" id="btn-create-exam-empty">
+          <i data-lucide="plus"></i> 첫 시험 계획 세우기
+        </button>
+      </div>
+
+    </section>
+  </div>
+
+  <!-- --- MODALS --- -->
+
+  <!-- Exam Input Modal (Create / Edit) -->
+  <div class="modal" id="exam-modal">
+    <div class="modal-content glass-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="exam-modal-title">새 시험 스케줄 계획하기</h3>
+        <button class="btn-icon" id="btn-close-exam-modal"><i data-lucide="x"></i></button>
+      </div>
+      
+      <form id="exam-form">
+        <!-- Subject -->
+        <div class="form-group">
+          <label for="exam-subject">과목명</label>
+          <input type="text" id="exam-subject" class="form-input" placeholder="예: 기말고사 수학" required>
+        </div>
+
+        <!-- Target Date -->
+        <div class="form-group">
+          <label for="exam-date">시험 날짜</label>
+          <input type="date" id="exam-date" class="form-input" required>
+        </div>
+
+        <!-- Total Scope Quantity -->
+        <div class="form-group">
+          <label for="exam-qty">총 학습 분량 (페이지 또는 단원 수)</label>
+          <input type="number" id="exam-qty" class="form-input" placeholder="예: 150" min="1" required>
+        </div>
+
+        <!-- Exclude Dates Picker -->
+        <div class="form-group">
+          <label>제외할 날짜 (가족 행사, 휴식일 등)</label>
+          <div class="excluded-days-selector">
+            <div style="display: flex; gap: 0.5rem; margin-bottom: 0.5rem;">
+              <input type="date" id="exclude-date-picker" class="form-input" style="flex-grow: 1;">
+              <button type="button" class="btn btn-secondary" id="btn-add-exclude-date" style="padding: 0.5rem 1rem;">추가</button>
+            </div>
+            <div class="selected-ex-dates" id="selected-ex-dates-container">
+              <!-- Excluded date chips will be appended here -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Distribution scheduling mode -->
+        <div class="form-group">
+          <label>일정 분배 방식</label>
+          <div class="radio-cards">
+            <!-- Equal Mode -->
+            <div class="radio-card selected" id="rc-equal">
+              <input type="radio" name="scheduling-mode" id="mode-equal" value="equal" checked>
+              <div class="radio-card-title">균등 분배</div>
+              <div class="radio-card-desc">매일 동일한 공부 분량을 균등하게 배정합니다. (안정적 흐름)</div>
+            </div>
+            <!-- Weighted Mode -->
+            <div class="radio-card" id="rc-weighted">
+              <input type="radio" name="scheduling-mode" id="mode-weighted" value="weighted">
+              <div class="radio-card-title">가중치 분배 (상승형)</div>
+              <div class="radio-card-desc">디데이가 다가올수록 점진적으로 공부 범위를 늘리고 복습에 집중합니다.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-exam-modal">취소</button>
+          <button type="submit" class="btn btn-primary" id="btn-submit-exam-modal">플랜 생성</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Day Detail Modal -->
+  <div class="modal" id="day-detail-modal">
+    <div class="modal-content glass-card" style="max-width: 400px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="day-modal-title">2026년 06월 21일 학습</h3>
+        <button class="btn-icon" id="btn-close-day-modal"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 0.9rem; margin-bottom: 1rem; color: var(--text-secondary);" id="day-modal-desc"></p>
+        <div id="day-modal-tasks-container">
+          <!-- Tasks list for the selected day -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" id="btn-close-day-modal-ok" style="width: 100%;">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Script links -->
+  <script src="scheduler.js"></script>
+  <script src="calendar.js"></script>
+  <script src="notification.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
